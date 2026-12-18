@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -28,6 +28,15 @@ function App() {
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [activeView, setActiveView] = useState("dashboard");
+  const [theme, setTheme] = useState(() => localStorage.getItem("product-research-theme") || "light");
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("product-research-theme", theme);
+  }, [theme]);
 
   const reportReady = Boolean(researchResult);
   const sentimentEntries = useMemo(
@@ -103,10 +112,29 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
+    <div className={`app-shell theme-${theme} min-h-screen bg-[#f5f7fb] text-slate-900`}>
+      <style>{`
+        .app-shell { font-size: 15px; }
+        .app-shell [class*="text-[9px]"], .app-shell [class*="text-[10px]"], .app-shell [class*="text-[11px]"] { font-size: 12px !important; }
+        .app-shell [class*="text-[12px]"], .app-shell [class*="text-[13px]"] { font-size: 14px !important; }
+        .app-shell.theme-dark { background: #0b1220 !important; color: #e5e7eb !important; color-scheme: dark; }
+        .app-shell.theme-dark aside, .app-shell.theme-dark header, .app-shell.theme-dark main, .app-shell.theme-dark section, .app-shell.theme-dark article, .app-shell.theme-dark .bg-white { background-color: #111c2e !important; }
+        .app-shell.theme-dark [class*="bg-[#f5f7fb]"], .app-shell.theme-dark [class*="bg-slate-50"], .app-shell.theme-dark [class*="bg-slate-100"] { background-color: #0f1a2b !important; }
+        .app-shell.theme-dark [class*="bg-indigo-50"] { background-color: #202b4b !important; }
+        .app-shell.theme-dark [class*="bg-indigo-50/50"] { background-color: #1a2742 !important; }
+        .app-shell.theme-dark [class*="bg-white/"] { background-color: rgb(17 28 46 / var(--tw-bg-opacity, 1)) !important; }
+        .app-shell.theme-dark .report-section-fade { background: linear-gradient(to top, #111c2e 0%, rgb(17 28 46 / 0.94) 48%, rgb(17 28 46 / 0) 100%) !important; }
+        .app-shell.theme-dark [class*="text-slate-950"], .app-shell.theme-dark [class*="text-slate-900"], .app-shell.theme-dark [class*="text-slate-800"], .app-shell.theme-dark [class*="text-slate-700"] { color: #e5e7eb !important; }
+        .app-shell.theme-dark [class*="text-slate-600"], .app-shell.theme-dark [class*="text-slate-500"] { color: #b6c2d2 !important; }
+        .app-shell.theme-dark [class*="text-slate-400"] { color: #94a3b8 !important; }
+        .app-shell.theme-dark [class*="border-slate-100"], .app-shell.theme-dark [class*="border-slate-200"], .app-shell.theme-dark [class*="border-slate-300"] { border-color: #26364d !important; }
+        .app-shell.theme-dark input, .app-shell.theme-dark textarea { color: #f8fafc !important; background-color: #0f1a2b !important; }
+        .app-shell.theme-dark [class*="text-indigo-700"], .app-shell.theme-dark [class*="text-indigo-600"], .app-shell.theme-dark [class*="text-indigo-500"] { color: #a5b4fc !important; }
+        .app-shell.theme-dark .shadow-sm, .app-shell.theme-dark [class*="shadow-"] { --tw-shadow-color: rgb(0 0 0 / 0.18) !important; }
+      `}</style>
       <div className="flex min-h-screen">
         {/* Desktop workspace sidebar */}
-        <aside className="flex w-[264px] shrink-0 flex-col border-r border-slate-200 bg-white px-5 py-6">
+        <aside className="sticky top-0 flex h-screen w-[264px] shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white px-5 py-6">
           <button
             type="button"
             onClick={newResearch}
@@ -164,6 +192,21 @@ function App() {
             </nav>
           </div>
 
+          <div className="mt-7 flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="mb-3 flex items-center justify-between px-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Recent research</p>
+              <button type="button" onClick={loadHistory} title="Refresh history" className="rounded-md px-2 py-1 text-[12px] text-slate-400 hover:bg-slate-100 hover:text-indigo-600">↻</button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1 pb-2 [scrollbar-gutter:stable]" style={{ scrollbarWidth: "thin" }}>
+              {history.length ? history.map((item) => (
+                <button key={item.id} type="button" onClick={() => openResearch(item.id)} className={`w-full rounded-lg px-3 py-2.5 text-left transition ${researchResult?.id === item.id ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}>
+                  <span className="block truncate text-[13px] font-semibold">{item.query || `Research #${item.id}`}</span>
+                  <span className="mt-1 block text-[11px] text-slate-400">{item.created_at ? new Date(item.created_at).toLocaleDateString() : `Report #${item.id}`} · {item.status || "saved"}</span>
+                </button>
+              )) : <p className="px-3 py-2 text-[12px] leading-5 text-slate-400">Your saved reports will appear here.</p>}
+            </div>
+          </div>
+
           <div className="mt-auto rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm text-indigo-600 shadow-sm">
@@ -202,6 +245,9 @@ function App() {
             </div>
 
             <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setTheme((current) => current === "light" ? "dark" : "light")} className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700" aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>
+                {theme === "light" ? "☾ Dark mode" : "☀ Light mode"}
+              </button>
               <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 <span className="text-[11px] font-medium text-slate-600">
@@ -704,7 +750,7 @@ function ReportSection({ number, title, subtitle, count, children }) {
         </div>
 
         {!expanded && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/95 to-transparent" />
+          <div className="report-section-fade pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/95 to-transparent" />
         )}
       </div>
 
@@ -763,8 +809,8 @@ function ComparisonTable({ products, dimensions }) {
   const rows = [
     { label: "Price", value: (product) => product.price },
     { label: "Key specifications", value: (product) => product.key_specifications },
-    { label: "Strengths", value: (product) => product.strengths },
-    { label: "Weaknesses", value: (product) => product.weaknesses },
+    { label: "Strengths", value: (product) => product.strengths, tone: "positive" },
+    { label: "Weaknesses", value: (product) => product.weaknesses, tone: "negative" },
     { label: "Customer sentiment", value: (product) => product.customer_sentiment },
     { label: "Fact-check status", value: (product) => product.fact_check_status },
   ];
@@ -815,7 +861,7 @@ function ComparisonTable({ products, dimensions }) {
                     key={`${row.label}-${index}`}
                     className="border-b border-l border-slate-100 px-4 py-4 align-top text-[10px] leading-5 text-slate-600"
                   >
-                    <InlineValue value={row.value(product)} />
+                    <InlineValue value={row.value(product)} tone={row.tone} />
                   </td>
                 ))}
               </tr>
@@ -1046,17 +1092,17 @@ function LabeledList({ title, items }) {
   );
 }
 
-function InlineValue({ value }) {
+function InlineValue({ value, tone }) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-slate-300">Not available</span>;
   }
   if (Array.isArray(value)) {
     return value.length ? (
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {value.map((item, index) => (
-          <li key={index} className="flex gap-2">
-            <span className="text-indigo-400">•</span>
-            <span>{formatValue(item)}</span>
+          <li key={index} className={`flex items-start gap-2 rounded-lg px-3 py-2 ${tone === "positive" ? "bg-emerald-50/80" : tone === "negative" ? "bg-rose-50/80" : "bg-slate-50"}`}>
+            <span className={`mt-0.5 font-bold ${tone === "positive" ? "text-emerald-600" : tone === "negative" ? "text-rose-600" : "text-indigo-500"}`}>{tone === "positive" ? "+" : tone === "negative" ? "−" : "•"}</span>
+            <span className="leading-6">{formatValue(item)}</span>
           </li>
         ))}
       </ul>
@@ -1108,6 +1154,7 @@ function MarkdownContent({ content }) {
   };
 
   lines.forEach((rawLine, index) => {
+    const isNestedListItem = /^\s{2,}[-*]\s+/.test(rawLine);
     const line = rawLine.trim();
     if (!line) {
       flushAll();
@@ -1125,7 +1172,7 @@ function MarkdownContent({ content }) {
 
     if (/^[-*]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) {
       flushParagraph();
-      listItems.push(line.replace(/^([-*]|\d+[.)])\s+/, ""));
+      listItems.push({ text: line.replace(/^([-*]|\d+[.)])\s+/, ""), nested: isNestedListItem });
       return;
     }
     flushList();
@@ -1152,11 +1199,11 @@ function MarkdownContent({ content }) {
       {blocks.map((block, index) => {
         if (block.type === "list") {
           return (
-            <ul key={`list-${index}`} className="space-y-2 rounded-xl bg-slate-50 px-4 py-3">
+            <ul key={`list-${index}`} className="space-y-3 rounded-xl border border-slate-100 bg-slate-50 px-5 py-4">
               {block.items.map((item, itemIndex) => (
-                <li key={itemIndex} className="flex gap-2 text-[12px] leading-6 text-slate-600">
-                  <span className="mt-0.5 font-bold text-indigo-500">•</span>
-                  <span>{formatInlineMarkdown(item)}</span>
+                <li key={itemIndex} className={item.nested ? "ml-6 flex items-start gap-3 rounded-lg border border-slate-100 bg-white px-4 py-3 text-[14px] leading-7 text-slate-700" : "flex items-start gap-3 rounded-lg bg-white px-4 py-3 text-[15px] leading-7 text-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"}>
+                  <span className={`mt-0.5 font-bold ${item.nested ? "text-slate-300" : "text-indigo-500"}`}>{item.nested ? "–" : "•"}</span>
+                  <span className={item.nested ? "min-w-0" : "min-w-0 font-medium"}>{formatInlineMarkdown(item.text)}</span>
                 </li>
               ))}
             </ul>
@@ -1194,20 +1241,20 @@ function MarkdownContent({ content }) {
         if (block.type === "heading") {
           const HeadingTag = block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5";
           return (
-            <HeadingTag key={block.key} className="border-b border-slate-100 pb-2 pt-2 text-[13px] font-bold text-slate-900">
+            <HeadingTag key={block.key} className="mt-3 border-b border-slate-100 pb-3 pt-3 text-[17px] font-bold text-slate-900">
               {formatInlineMarkdown(block.text)}
             </HeadingTag>
           );
         }
         if (block.type === "quote") {
           return (
-            <blockquote key={block.key} className="rounded-r-lg border-l-[3px] border-indigo-300 bg-indigo-50/60 px-4 py-3 text-[12px] italic leading-6 text-slate-600">
+            <blockquote key={block.key} className="rounded-r-lg border-l-4 border-indigo-300 bg-indigo-50/60 px-5 py-4 text-[14px] italic leading-7 text-slate-700">
               {formatInlineMarkdown(block.text)}
             </blockquote>
           );
         }
         return (
-          <p key={block.key} className="text-[12px] leading-7 text-slate-600">
+          <p key={block.key} className="text-[14px] leading-7 text-slate-700">
             {formatInlineMarkdown(block.text)}
           </p>
         );
@@ -1273,224 +1320,279 @@ function collectSources(reportSources, products, factChecks) {
 }
 
 function downloadReportPdf(result) {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 16;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 17;
+  const top = 19;
+  const bottom = 21;
   const contentWidth = pageWidth - margin * 2;
-  let y = 18;
+  const usableBottom = pageHeight - bottom;
+  let y = top;
 
-  const ensureSpace = (height = 12) => {
-    if (y + height > 278) {
-      doc.addPage();
-      y = 18;
-    }
+  const newPage = () => {
+    doc.addPage();
+    y = top;
   };
 
-  const addText = (text, options = {}) => {
+  const ensureSpace = (height) => {
+    if (y + height > usableBottom) newPage();
+  };
+
+  const cleanText = (value) => String(value ?? "")
+    .replace(/\u0000/g, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .trim();
+
+  const writeParagraph = (value, options = {}) => {
     const {
-      size = 9,
+      size = 10,
       bold = false,
-      color = [71, 85, 105],
-      gap = 2,
-      maxWidth = contentWidth,
+      color = [51, 65, 85],
+      gap = 2.5,
+      indent = 0,
+      leading = 1.32,
     } = options;
+    const text = cleanText(value);
+    if (!text) return;
+
     doc.setFont("helvetica", bold ? "bold" : "normal");
     doc.setFontSize(size);
     doc.setTextColor(...color);
-    const wrapped = doc.splitTextToSize(String(text ?? ""), maxWidth);
-    const height = wrapped.length * (size * 0.45) + gap;
-    ensureSpace(height);
-    doc.text(wrapped, margin, y);
-    y += height;
+    const lines = doc.splitTextToSize(text, contentWidth - indent);
+    const lineHeight = (size * 0.3528) * leading;
+    const maxLinesPerPage = Math.max(1, Math.floor((usableBottom - top) / lineHeight));
+    let offset = 0;
+
+    while (offset < lines.length) {
+      let available = Math.floor((usableBottom - y - gap) / lineHeight);
+      if (available < 1) {
+        newPage();
+        available = Math.floor((usableBottom - y - gap) / lineHeight);
+      }
+      // Keep short paragraphs together; only split genuinely long paragraphs.
+      if (offset === 0 && lines.length <= maxLinesPerPage && available < lines.length) {
+        newPage();
+        available = Math.floor((usableBottom - y - gap) / lineHeight);
+      }
+      const count = Math.max(1, Math.min(available, lines.length - offset));
+      const chunk = lines.slice(offset, offset + count);
+      doc.text(chunk, margin + indent, y + size * 0.3528);
+      y += count * lineHeight;
+      offset += count;
+      if (offset < lines.length) newPage();
+    }
+    y += gap;
   };
 
-  const addHeading = (title, subtitle) => {
-    ensureSpace(18);
-    y += 3;
-    doc.setFillColor(238, 242, 255);
-    doc.roundedRect(margin, y - 5, 4, 9, 1, 1, "F");
+  const heading = (label, level = 1) => {
+    const size = level === 1 ? 14 : 11.5;
+    const height = level === 1 ? 13 : 10;
+    ensureSpace(height + 5);
+    y += level === 1 ? 3 : 1.5;
+    if (level === 1) {
+      doc.setFillColor(79, 70, 229);
+      doc.roundedRect(margin, y - 4, 2.8, 8, 1, 1, "F");
+    }
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
+    doc.setFontSize(size);
     doc.setTextColor(30, 41, 59);
-    doc.text(title, margin + 8, y + 1);
-    y += 7;
-    if (subtitle) addText(subtitle, { size: 8, color: [120, 132, 150], gap: 3 });
+    const lines = doc.splitTextToSize(cleanText(label), contentWidth - (level === 1 ? 7 : 0));
+    const lineHeight = size * 0.42;
+    if (y + lines.length * lineHeight > usableBottom) newPage();
+    doc.text(lines, margin + (level === 1 ? 7 : 0), y + 1);
+    y += lines.length * lineHeight + (level === 1 ? 5 : 3);
   };
 
-  const addBulletLines = (items) => {
-    if (!Array.isArray(items) || !items.length) {
-      addText("Not available", { size: 8, color: [148, 163, 184] });
+  const bulletList = (items, { positive = false, negative = false } = {}) => {
+    const list = Array.isArray(items) ? items.filter((item) => item !== null && item !== undefined && item !== "") : [];
+    if (!list.length) {
+      writeParagraph("Not specifically highlighted in the reviewed sources.", { size: 9.5, color: [120, 132, 150], indent: 4 });
       return;
     }
-    items.forEach((item) => addText(`• ${formatValue(item)}`, { size: 8, gap: 1 }));
+    list.forEach((item) => {
+      const marker = positive ? "+" : negative ? "−" : "•";
+      writeParagraph(`${marker}  ${formatValue(item)}`, {
+        size: 9.7,
+        color: positive ? [22, 101, 52] : negative ? [153, 27, 27] : [55, 65, 81],
+        indent: 3,
+        gap: 2,
+      });
+    });
   };
 
-  const addTable = (head, body, options = {}) => {
+  const addKeyValueTable = (rows) => {
+    const validRows = rows.filter((row) => row[1] !== null && row[1] !== undefined && row[1] !== "");
+    if (!validRows.length) return;
+    ensureSpace(18);
     autoTable(doc, {
       startY: y,
-      head: [head],
-      body,
-      margin: { left: margin, right: margin },
+      head: [["Detail", "Findings"]],
+      body: validRows.map(([key, value]) => [cleanText(key), cleanText(formatValue(value))]),
+      margin: { left: margin, right: margin, top, bottom },
       theme: "grid",
       styles: {
         font: "helvetica",
-        fontSize: options.fontSize || 7,
-        cellPadding: 2.5,
-        textColor: [71, 85, 105],
+        fontSize: 9,
+        cellPadding: 3,
+        overflow: "linebreak",
+        valign: "top",
+        textColor: [55, 65, 81],
         lineColor: [226, 232, 240],
         lineWidth: 0.15,
-        overflow: "linebreak",
       },
-      headStyles: {
-        fillColor: [238, 242, 255],
-        textColor: [55, 48, 163],
-        fontStyle: "bold",
+      headStyles: { fillColor: [238, 242, 255], textColor: [55, 48, 163], fontStyle: "bold" },
+      columnStyles: {
+        0: { cellWidth: 42, fontStyle: "bold", fillColor: [248, 250, 252] },
+        1: { cellWidth: contentWidth - 42 },
       },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      ...options,
+      rowPageBreak: "avoid",
+      pageBreak: "auto",
+      showHead: "everyPage",
     });
     y = doc.lastAutoTable.finalY + 5;
+    if (y > usableBottom) newPage();
   };
 
-  // Header
+  // Cover heading
   doc.setFillColor(79, 70, 229);
-  doc.roundedRect(margin, y - 6, 9, 9, 2, 2, "F");
+  doc.roundedRect(margin, y - 6, 8, 8, 2, 2, "F");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
+  doc.setFontSize(17);
   doc.setTextColor(15, 23, 42);
-  doc.text("Product Research Report", margin + 14, y);
-  y += 8;
-  addText(result.query || "Product research", { size: 11, bold: true, color: [51, 65, 85], gap: 2 });
-  addText(
-    `Report #${result.id ?? "N/A"}  |  Status: ${result.status || "N/A"}  |  ${result.created_at ? new Date(result.created_at).toLocaleString() : "Date unavailable"}`,
-    { size: 7, color: [148, 163, 184], gap: 5 }
-  );
+  doc.text("Product Research Report", margin + 12, y);
+  y += 10;
+  writeParagraph(result.query || "Product research", { size: 12, bold: true, color: [51, 65, 85], gap: 2 });
+  writeParagraph(`Report #${result.id ?? "N/A"}  |  ${result.status || "Status unavailable"}  |  ${result.created_at ? new Date(result.created_at).toLocaleString() : "Date unavailable"}`, { size: 8.5, color: [120, 132, 150], gap: 5 });
 
-  // Executive summary
-  addHeading("Executive research summary");
-  addText(result.final_report || "No final report available.", { size: 8, gap: 4 });
+  heading("Executive research summary");
+  const summaryLines = String(result.final_report || "No final report was returned.").split(/\r?\n/);
+  let inMarkdownTable = false;
+  summaryLines.forEach((raw) => {
+    const line = raw.trim();
+    if (!line) { y += 1; return; }
+    if (/^\|.*\|$/.test(line)) {
+      if (/^\|?\s*:?-{3,}/.test(line)) return;
+      const cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cleanText(cell)).filter(Boolean);
+      if (cells.length) {
+        const isHeader = !inMarkdownTable;
+        writeParagraph(cells.join("  |  "), { size: isHeader ? 9.5 : 9, bold: isHeader, color: isHeader ? [55, 48, 163] : [71, 85, 105], gap: 1.5, indent: 2 });
+        inMarkdownTable = true;
+      }
+      return;
+    }
+    inMarkdownTable = false;
+    if (/^#{1,3}\s+/.test(line)) {
+      heading(line.replace(/^#{1,3}\s+/, ""), 2);
+    } else if (/^[-*]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) {
+      writeParagraph(`•  ${line.replace(/^([-*]|\d+[.)])\s+/, "")}`, { size: 9.7, indent: 2, gap: 1.5 });
+    } else if (/^>\s?/.test(line)) {
+      writeParagraph(line.replace(/^>\s?/, ""), { size: 9.5, color: [71, 85, 105], indent: 4, gap: 2 });
+    } else if (/^[-*_]{3,}$/.test(line)) {
+      y += 2;
+    } else {
+      writeParagraph(line, { size: 9.7, gap: 2 });
+    }
+  });
 
-  // Products
-  addHeading("Products identified");
   const products = Array.isArray(result.products) ? result.products : [];
-  if (products.length) {
-    addTable(
-      ["Product", "Brand", "Price", "Specifications", "Features"],
-      products.map((product) => [
-        product.name || "Unnamed",
-        product.brand || "Not specified",
-        product.price || "Not available",
-        formatValue(product.specifications),
-        formatValue(product.features),
-      ])
-    );
-  } else {
-    addText("No product information available.");
-  }
+  heading("Products identified");
+  if (!products.length) writeParagraph("No product information was identified.");
+  products.forEach((product, index) => {
+    heading(`${index + 1}. ${product.name || "Unnamed product"}`, 2);
+    addKeyValueTable([
+      ["Brand", product.brand || "Not specified"],
+      ["Price", product.price || "Not available"],
+      ["Specifications", formatValue(product.specifications)],
+      ["Features", formatValue(product.features)],
+    ]);
+  });
 
-  // Comparison
   const comparison = result.comparison || {};
-  addHeading("Product comparison", comparison.comparison_summary || "");
-  const comparisonProducts = comparison.products || [];
-  if (comparisonProducts.length) {
-    addTable(
-      ["Comparison criteria", ...comparisonProducts.map((p) => p.product_name || "Product")],
-      [
-        ["Price", ...comparisonProducts.map((p) => p.price || "N/A")],
-        ["Key specifications", ...comparisonProducts.map((p) => formatValue(p.key_specifications))],
-        ["Strengths", ...comparisonProducts.map((p) => formatValue(p.strengths))],
-        ["Weaknesses", ...comparisonProducts.map((p) => formatValue(p.weaknesses))],
-        ["Customer sentiment", ...comparisonProducts.map((p) => p.customer_sentiment || "N/A")],
-        ["Fact-check status", ...comparisonProducts.map((p) => p.fact_check_status || "N/A")],
-      ],
-      { styles: { fontSize: 6.5, cellPadding: 2 } }
-    );
-  } else {
-    addText("No structured comparison available.");
-  }
+  heading("Product comparison");
+  if (comparison.comparison_summary) writeParagraph(comparison.comparison_summary, { size: 9.7 });
+  (comparison.products || []).forEach((product, index) => {
+    heading(product.product_name || `Product ${index + 1}`, 2);
+    addKeyValueTable([
+      ["Price", product.price || "Not available"],
+      ["Key specifications", formatValue(product.key_specifications)],
+      ["Customer sentiment", product.customer_sentiment || "Not available"],
+      ["Fact-check status", product.fact_check_status || "Not available"],
+    ]);
+    writeParagraph("Strengths", { size: 10, bold: true, color: [22, 101, 52], gap: 1 });
+    bulletList(Array.isArray(product.strengths) ? product.strengths : [product.strengths].filter(Boolean), { positive: true });
+    writeParagraph("Weaknesses", { size: 10, bold: true, color: [153, 27, 27], gap: 1 });
+    bulletList(Array.isArray(product.weaknesses) ? product.weaknesses : [product.weaknesses].filter(Boolean), { negative: true });
+  });
   if (comparison.important_tradeoffs?.length) {
-    addText("Important trade-offs", { size: 9, bold: true, color: [51, 65, 85] });
-    addBulletLines(comparison.important_tradeoffs);
+    writeParagraph("Important trade-offs", { size: 10, bold: true });
+    bulletList(comparison.important_tradeoffs);
   }
 
-  // Sentiment
-  addHeading("Customer review intelligence");
+  heading("Customer review intelligence");
   getSentimentEntries(result.sentiment).forEach(([productName, sentiment]) => {
-    addText(productName, { size: 9, bold: true, color: [51, 65, 85] });
-    addText(`Overall sentiment: ${sentiment.overall_sentiment || "N/A"}`, { size: 8, bold: true });
-    if (sentiment.review_summary) addText(sentiment.review_summary, { size: 8 });
-    addText("Positive feedback", { size: 8, bold: true });
-    addBulletLines(sentiment.positive_points);
-    addText("Negative feedback", { size: 8, bold: true });
-    addBulletLines(sentiment.negative_points);
-    addText("Common complaints", { size: 8, bold: true });
-    addBulletLines(sentiment.common_complaints);
+    heading(productName, 2);
+    writeParagraph(`Overall sentiment: ${sentiment.overall_sentiment || "Not available"}`, { size: 9.8, bold: true });
+    if (sentiment.review_summary) writeParagraph(sentiment.review_summary, { size: 9.7 });
+    writeParagraph("Positive feedback", { size: 10, bold: true, color: [22, 101, 52], gap: 1 });
+    bulletList(sentiment.positive_points, { positive: true });
+    writeParagraph("Negative feedback", { size: 10, bold: true, color: [153, 27, 27], gap: 1 });
+    bulletList(sentiment.negative_points, { negative: true });
+    writeParagraph("Common complaints", { size: 10, bold: true, gap: 1 });
+    bulletList(sentiment.common_complaints);
   });
 
-  // Fact checks
-  addHeading("Product claim verification");
-  const factChecks = result.fact_check || [];
+  heading("Product claim verification");
+  const factChecks = Array.isArray(result.fact_check) ? result.fact_check : [];
   if (factChecks.length) {
-    addTable(
-      ["Product", "Claim", "Verdict", "Evidence"],
-      factChecks.map((item) => [
-        item.product_name || "N/A",
-        item.claim || "N/A",
-        (item.verdict || "N/A").replaceAll("_", " "),
-        item.evidence || "No evidence supplied",
-      ]),
-      { styles: { fontSize: 6.5, cellPadding: 2 } }
-    );
-  } else {
-    addText("No fact-check results available.");
-  }
-
-  // Recommendation
-  const recommendation = result.recommendation || {};
-  addHeading("AI buying recommendation");
-  addText(`Recommended product: ${recommendation.recommended_product || "Not available"}`, {
-    size: 10, bold: true, color: [55, 48, 163], gap: 3,
-  });
-  addText(`Confidence: ${recommendation.confidence || "Not specified"}`, { size: 8, bold: true });
-  addText(recommendation.recommendation_reason || "No recommendation rationale available.", { size: 8 });
-  [
-    ["Best suited for", recommendation.best_for],
-    ["Alternative products", recommendation.alternative_products],
-    ["Buying considerations", recommendation.buying_considerations],
-    ["Research limitations", recommendation.limitations],
-  ].forEach(([title, items]) => {
-    addText(title, { size: 8, bold: true, color: [51, 65, 85] });
-    addBulletLines(items);
-  });
-
-  // Sources
-  addHeading("Research sources");
-  const sources = collectSources(result.sources, products, factChecks);
-  if (sources.length) {
-    sources.forEach((source, index) => {
-      addText(`${index + 1}. ${source.title || source.url}`, { size: 7, bold: true });
-      addText(source.url, { size: 7, color: [79, 70, 229], gap: 2 });
+    factChecks.forEach((item, index) => {
+      heading(`${index + 1}. ${item.product_name || "Product claim"}`, 2);
+      addKeyValueTable([
+        ["Claim", item.claim || "Not specified"],
+        ["Verdict", (item.verdict || "Not available").replaceAll("_", " ")],
+        ["Evidence", item.evidence || "No evidence supplied"],
+        ["Sources", (item.source_urls || []).join("\n") || "Not available"],
+      ]);
     });
-  } else {
-    addText("No source URLs were included in this report.");
-  }
+  } else writeParagraph("No fact-check results were returned.");
 
-  // Footer and page numbers
+  const recommendation = result.recommendation || {};
+  heading("AI buying recommendation");
+  writeParagraph(`Recommended product: ${recommendation.recommended_product || "Not available"}`, { size: 11, bold: true, color: [55, 48, 163] });
+  if (recommendation.confidence) writeParagraph(`Confidence: ${recommendation.confidence}`, { size: 9.8, bold: true });
+  if (recommendation.recommendation_reason) writeParagraph(recommendation.recommendation_reason, { size: 9.7 });
+  [["Best suited for", recommendation.best_for], ["Alternative products", recommendation.alternative_products], ["Buying considerations", recommendation.buying_considerations], ["Research limitations", recommendation.limitations]].forEach(([label, items]) => {
+    if (items && (Array.isArray(items) ? items.length : true)) {
+      writeParagraph(label, { size: 10, bold: true });
+      bulletList(Array.isArray(items) ? items : [items]);
+    }
+  });
+
+  const sources = collectSources(result.sources, products, factChecks);
+  heading("Research sources");
+  if (sources.length) sources.forEach((source, index) => {
+    writeParagraph(`${index + 1}. ${source.title || source.url}`, { size: 9.2, bold: true, gap: 1 });
+    writeParagraph(source.url, { size: 8.7, color: [79, 70, 229], gap: 3 });
+  });
+  else writeParagraph("No source URLs were included in this report.");
+
+  // Footer is applied after autoTable and text pagination have created all pages.
   const pageCount = doc.getNumberOfPages();
   for (let page = 1; page <= pageCount; page += 1) {
     doc.setPage(page);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
+    doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text("Product Research · Evidence-led product intelligence", margin, 289);
-    doc.text(`Page ${page} of ${pageCount}`, pageWidth - margin, 289, { align: "right" });
+    doc.text("Product Research | Evidence-led product intelligence", margin, pageHeight - 9);
+    doc.text(`Page ${page} of ${pageCount}`, pageWidth - margin, pageHeight - 9, { align: "right" });
   }
 
-  const safeName = (result.query || "product-research")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 60) || "product-research";
+  const safeName = (result.query || "product-research").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "product-research";
   doc.save(`${safeName}-report.pdf`);
 }
 
