@@ -1,4 +1,4 @@
-# Product Research & Review Agent
+# Product Research & Review Agent (Agentic-AI)
 
 An AI-powered product research application that helps users research products, analyze customer sentiment, verify product claims, compare alternatives, and generate buying recommendations.
 
